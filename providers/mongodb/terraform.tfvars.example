@@ -1,0 +1,3 @@
+database_name          = "airflow"
+collection_name        = "tabela_ficticia"
+insert_sample_document = true
