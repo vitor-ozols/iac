@@ -5,6 +5,7 @@ Este projeto usa Terraform para executar um script no MongoDB via `mongosh`.
 Ele cria:
 - Database: `airflow` (ou o valor de `database_name`)
 - Collection de exemplo: `tabela_ficticia`
+- Collection para vagas do LinkedIn: `linkedin_jobs`
 - Estrutura com 5 campos ("colunas"):
   - `nome`
   - `email`
@@ -45,6 +46,7 @@ terraform apply
 
 - `database_name` (default: `airflow`)
 - `collection_name` (default: `tabela_ficticia`)
+- `linkedin_collection_name` (default: `linkedin_jobs`)
 - `insert_sample_document` (default: `true`)
 
 Exemplo com variável customizada:

@@ -1,3 +1,4 @@
 database_name          = "airflow"
 collection_name        = "tabela_ficticia"
+linkedin_collection_name = "linkedin_jobs"
 insert_sample_document = true

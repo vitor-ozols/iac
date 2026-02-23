@@ -15,3 +15,9 @@ variable "insert_sample_document" {
   type        = bool
   default     = true
 }
+
+variable "linkedin_collection_name" {
+  description = "Nome da collection para vagas do LinkedIn"
+  type        = string
+  default     = "linkedin_jobs"
+}

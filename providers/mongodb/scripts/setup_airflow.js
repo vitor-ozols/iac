@@ -1,61 +1,95 @@
 const dbName = process.env.TF_DB_NAME || "airflow";
-const collectionName = process.env.TF_COLLECTION_NAME || "tabela_ficticia";
+const fakeCollectionName =
+  process.env.TF_COLLECTION_NAME || "tabela_ficticia";
+const linkedinCollectionName =
+  process.env.TF_LINKEDIN_COLLECTION_NAME || "linkedin_jobs";
 const insertSample = (process.env.TF_INSERT_SAMPLE || "true") === "true";
 
 const targetDb = db.getSiblingDB(dbName);
-const existingCollections = targetDb.getCollectionNames();
 
-if (!existingCollections.includes(collectionName)) {
-  targetDb.createCollection(collectionName, {
-    validator: {
-      $jsonSchema: {
-        bsonType: "object",
-        required: ["nome", "email", "status", "prioridade", "criado_em"],
-        properties: {
-          nome: {
-            bsonType: "string",
-            description: "Nome do responsável"
-          },
-          email: {
-            bsonType: "string",
-            description: "Email do responsável"
-          },
-          status: {
-            enum: ["novo", "em_andamento", "concluido"],
-            description: "Status da tarefa"
-          },
-          prioridade: {
-            enum: ["baixa", "media", "alta"],
-            description: "Nível de prioridade"
-          },
-          criado_em: {
-            bsonType: "date",
-            description: "Data de criação"
-          }
-        }
-      }
-    }
-  });
-
-  print(`Collection '${collectionName}' criada na database '${dbName}'.`);
-} else {
-  print(`Collection '${collectionName}' já existe na database '${dbName}'.`);
+function collectionExists(name) {
+  return targetDb.getCollectionNames().includes(name);
 }
 
-if (insertSample) {
-  targetDb.getCollection(collectionName).updateOne(
-    { email: "exemplo@ficticio.com" },
-    {
-      $set: {
-        nome: "Tarefa Exemplo",
-        email: "exemplo@ficticio.com",
-        status: "novo",
-        prioridade: "media",
-        criado_em: new Date()
+function ensureCollection(name, schema) {
+  if (!collectionExists(name)) {
+    targetDb.createCollection(name, {
+      validator: {
+        $jsonSchema: schema
       }
-    },
-    { upsert: true }
-  );
+    });
+    print(`Collection '${name}' criada na database '${dbName}'.`);
+  } else {
+    const result = targetDb.runCommand({
+      collMod: name,
+      validator: { $jsonSchema: schema },
+      validationLevel: "moderate"
+    });
+    if (result.ok) {
+      print(`Schema da collection '${name}' atualizado na database '${dbName}'.`);
+    } else {
+      print(
+        `Falha ao atualizar schema da collection '${name}': ${tojson(result)}`
+      );
+    }
+  }
+}
 
-  print("Documento de exemplo inserido/atualizado.");
+if (collectionExists(fakeCollectionName)) {
+  targetDb.getCollection(fakeCollectionName).drop();
+  print(
+    `Collection fictícia '${fakeCollectionName}' removida da database '${dbName}'.`
+  );
+}
+
+ensureCollection(linkedinCollectionName, {
+  bsonType: "object",
+  required: [
+    "title",
+    "company",
+    "location",
+    "url",
+    "keyword",
+    "timestamp",
+    "processed",
+    "processed_at"
+  ],
+  properties: {
+    title: {
+      bsonType: "string",
+      description: "Titulo da vaga"
+    },
+    company: {
+      bsonType: "string",
+      description: "Empresa"
+    },
+    location: {
+      bsonType: "string",
+      description: "Localizacao da vaga"
+    },
+    url: {
+      bsonType: "string",
+      description: "URL da vaga"
+    },
+    keyword: {
+      bsonType: "string",
+      description: "Palavra-chave usada na busca"
+    },
+    timestamp: {
+      anyOf: [{ bsonType: "string" }, { bsonType: "date" }],
+      description: "Data/hora de publicacao"
+    },
+    processed: {
+      bsonType: "bool",
+      description: "Status de processamento"
+    },
+    processed_at: {
+      anyOf: [{ bsonType: "string" }, { bsonType: "date" }],
+      description: "Data de processamento"
+    }
+  }
+});
+
+if (insertSample) {
+  print("Insert sample habilitado, mas nenhuma coleção fictícia será criada.");
 }
